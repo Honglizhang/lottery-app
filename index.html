@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ÊäΩÂ•ñ</title>
+    <script src="https://lf1-cdn-tos.bytegoofy.com/obj/feishu-open/feishu-jssdk/hydrogen/1.1.7/zh-CN/app.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+        }
+        .container {
+            width: 100%;
+            max-width: 400px;
+        }
+        .title {
+            text-align: center;
+            color: white;
+            font-size: 32px;
+            font-weight: bold;
+            margin-bottom: 30px;
+            text-shadow: 0 2px 10px rgba(0,0,0,0.2);
+        }
+        .wheel-container {
+            position: relative;
+            width: 300px;
+            height: 300px;
+            margin: 0 auto 30px;
+        }
+        .wheel {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            background: conic-gradient(
+                #ff6b6b 0deg 36deg,
+                #feca57 36deg 108deg,
+                #48dbfb 108deg 216Deg,
+                #a29bfe 216deg 324deg,
+                #fd79a8 324deg 360deg
+            );
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+            transition: transform 3s cubic-bezier(0.17, 0.67, 0.12, 0.99);
+        }
+        .wheel-pointer {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -100%);
+            width: 0;
+            height: 0;
+            border-left: 15px solid transparent;
+            border-right: 15px solid transparent;
+            border-bottom: 30px solid white;
+            z-index: 10;
+            filter: drop-shadow(0 2px 4px rgba(0,0,0,0.3));
+        }
+        .wheel-center {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 60px;
+            height: 60px;
+            background: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            font-weight: bold;
+            color: #667eea;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            cursor: pointer;
+        }
+        .spin-btn {
+            display: block;
+            width: 200px;
+            height: 50px;
+            margin: 0 auto;
+            background: linear-gradient(135deg, #ffd700, #ffaa00);
+            border: none;
+            border-radius: 25px;
+            color: #333;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 5px 20px rgba(255, 170, 0, 0.4);
+            transition: all 0.3s;
+        }
+        .spin-btn:active {
+            transform: scale(0.95);
+        }
+        .spin-btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+        .result {
+            text-align: center;
+            color: white;
+            font-size: 24px;
+            margin-top: 30px;
+            min-height: 40px;
+            font-weight: bold;
+        }
+        .history-btn {
+            display: block;
+            width: 200px;
+            height: 40px;
+            margin: 20px auto 0;
+            background: rgba(255,255,255,0.2);
+            border: 2px solid white;
+            border-radius: 20px;
+            color: white;
+            font-size: 14px;
+            cursor: pointer;
+        }
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.7);
+            z-index: 100;
+            align-items: center;
+            justify-content: center;
+        }
+        .modal.show {
+            display: flex;
+        }
+        .modal-content {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            max-width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+        .modal-title {
+            font-size: 20px;
+            font-weight: bold;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        .history-item {
+            padding: 10px;
+            border-bottom: 1px solid #eee;
+            font-size: 14px;
+        }
+        .close-btn {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: none;
+            border: none;
+            font-size: 30px;
+            color: white;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="title">üé∞ ÊäΩÂ•ñ</div>
+        <div class="wheel-container">
+            <div class="wheel" id="wheel"></div>
+            <div class="wheel-pointer"></div>
+            <div class="wheel-center" id="centerBtn">ÂºÄÂßã</div>
+        </div>
+        <button class="spin-btn" id="spinBtn">ÂºÄÂßãÊäΩÂ•ñ</button>
+        <div class="result" id="result"></div>
+        <button class="history-btn" id="historyBtn">Êü•ÁúãËÆ∞ÂΩï</button>
+    </div>
+    
+    <div class="modal" id="modal">
+        <button class="close-btn" id="closeBtn">&times;</button>
+        <div class="modal-content">
+            <div class="modal-title">ÊäΩÂ•ñËÆ∞ÂΩï</div>
+            <div id="historyList"></div>
+        </div>
+    </div>
+
+    <script>
+        const APP_TOKEN = 'FTjCbwyztaeta1syxZ7c969anqf';
+        const TABLE_ID_AWARDS = 'tblZYIW6d4d5f9H1';
+        const TABLE_ID_RECORDS = 'tblOqRpBnatVY5xQ';
+        
+        let awards = [];
+        let isSpinning = false;
+        let userInfo = null;
+
+        // ÂàùÂßãÂåñÈ£û‰π¶ JSSDKà\ﬁ[ò»ù[ò›[€à[ö]ôZ\⁄J
+H¬àûH¬à€€ú›\H]ÿZ]\ö[ö]
+¬ÇBX\Yà	ÿ€WÿNLŒåòXéŒXòÃÇÇ_JN¬àÇà€€ú›\Ÿ\àH]ÿZ]\ôŸ]\Ÿ\í[ôõ 
+N¬à\Ÿ\í[ôõ»H¬à‹[íYà\Ÿ\ãõ‹[íYàò[YNà\Ÿ\ãõò[YH	Êú™ÂëΩÂêçÁî®Êà∑'
+                };
+
+                await loadAwards();
+            } catch (e) {
+                console.error('ÂàùÂßãÂêñÊûêÁ´Ø:', e);
+                // ÊúØÂú∞Â≠¶‰∏™ÊèêÂ≠óÁ≥üÁªí
+
+                awards = [
+                  { id: '1', name: ‰∏ÄÁ≠âÂ•ñ', probability: 10 },
+                  { id: '2', name: ÂåÖÁ≠âÂ•ñ', probability: 20 },
+                  { id: '3', name: ‰àÖÁ≠âÂ•ñ', probability: 30 },
+                  { id: '4', name: Ë∞¢‰∞∫‰ø°Âà†‰∏é', probability: 40 }
+                ];
+                updateWheel();
+            }
+        }
+
+        // Âä†ËΩΩÂ•ñÈ°πÈÖçÁΩÆ
+        async function loadAwards() {
+            try {
+                const app = await App.init({ appId: 'cli_a938f2ab80781bc2' });
+                const records = await app.openBiz.fetchBitableRecord{(
+		appToken: APP_TOKEN,
+		tableId: TABLE_ID_AWARDS
+	);
+
+                awards = records.data.items
+                    .filter(item => item.fields['Â≠óÁî®')
+                    .map(item => {
+                        id: item.record_id,
+                        name: item.fields[Â•ñÈ°πÂêçÁß∞'],
+                        probability: item.fields['Ê¶ÇÁéá'] || 0,
+                        count: item.fields['Â•ñÂìÅÊï∞Èáè'] || 0,
+                        used: item.fields['Â∑≤ÊäΩÂèñ'] || 0
+                    }));
+
+                updateWheel();
+            } catch (e) {
+                console.error('Â≤°ËΩΩÂ•ñÈ°πÂèëÂ§Ω', e);
+            }
+        }
+
+        // Êõ¥Êñ∞ËΩ¨ÂπÄ
+        function updateWheel() {
+            const wheel = document.getElementById('wheel');
+            if (awards.length === 0) return;
+
+            const colors = ['#ff6b6b', '#feca57', '#48dbfb', '#a29bfe', '#fd79a8', '#00cec9'];
+            let gradient = 'conic-gradient(';
+            let start = 0;
+
+            awards.forEach((award, i) => {
+                const end = start + (award.probability / 100) * 360;
+                gradient += `${colors[i % colors.length]} ${start}deg ${end}deg, `;
+                start = end;
+            });
+
+            gradient = gradient.slice(0, -2) + ')';
+            wheel.style.background = gradient;
+
+            // ÂØªÂè™Â•ñÈ°πÊåáÊ≠¢
+            wheel.innerHTML = awards.map((award, i) => {
+                const angle = (i / awards.length) * 360 + (180 / awards.length);
+                const rad = angle * Math.pi / 180;
+                const x = 150 + 100 * Math.cos(rad);
+                const y = 150 + 100 * Math.sin(rad);
+                return `<div style="position:absolute;left:${x}px;top:${y}px;transform:translate(-50%,-50%);color:white;font-size:12px;font-weight:bold;text-shadow:0 1px 2px rgba(0,0,0,0.5);white-space:nowrap;"><{award.name}</div>`;
+            }).join('');
+        }
+
+        // ÊäΩÂ•ñÈÄªËæë
+        function draw() {
+            if (isSpinning) return;
+            isSpinning = true;
+
+            const resultEl = document.getElementById('result');
+            const spinBtn = document.getElementById('spinBtn');
+            resultEl.textContent = '';
+            spinBtn.disabled = true;
+
+            // ÊùøÊ¨∫ÊóãËΩ¨ÂåêÊï∞
+            const rotations = 5 + Math.random() * 5;
+            const wheel = document.getElementById('wheel');
+
+            // Â•ΩÁõ¥ÊñÑÁªìÊû†
+            const rand = Math.random() * 100;
+            let cumulative = 0;
+            let selectedAward = null;
+
+            for (const award of awards) {
+                cumulative += award.probability;
+                if (rand <= cumulative) {
+                    selectedAward = award;
+                    break;
+                }
+            }
+
+            if (!selectedAward) selectedAward = awards[awards.length - 1];
+
+            // Êé°Áõ∂ÊàêÂäüÂÜÖÂûä
+            const awardIndex = awards.indexOf(selectedAward);
+            const awardAngle = 360 / awards.length;
+            const targetAngle = 360 - (awardIndex * awardAngle + awardAngle / 2);
+            const totalRotation = rotations * 360 + targetAngle;
+
+            wheel.style.transform = `rotate(${totalRotation}deg`);
+
+            setTimeout(() => {
+                resultEl.textContent = `ü°ä ‰∏≠Â•ó $z$selectedAward.name}!`;
+                isSpinning = false;
+                spinBtn.disabled = false;
+
+                // Â§öÂ≠òÊï∞Âºï
+                saveRecord(selectedAward);
+            }, 3100);
+        }
+
+        // ‰ΩïÁõ¥ÊàÜÊûûˇûÆ`(ÄÄÄÄÄÄÄÅÖÕÂπåÅô’πç—•Ω∏ÅÕÖŸïIïçΩ…ê°Ö›Ö…ê§ÅÏ(ÄÄÄÄÄÄÄÄÄÄÄÅ—…‰ÅÏ(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÅçΩπÕ–ÅÖ¡¿ÄÙÅÖ›Ö•–Å¡¿π•π•–°ÏÅÖ¡¡%êËÄùç±•}Ñ‰Ã·ò…Öà‡¿‹‡≈âå»úÅÙ§Ï(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÅÖ›Ö•–ÅÖ¡¿πΩ¡ïπ	•Ëπç…ïÖ—ï	•—Öâ±ïIïçΩ…ê°Ï($$%Ö¡¡QΩ≠ï∏ËÅAA}Q=-8∞($$%—Öâ±ï%êËÅQ	1}%}I=IL∞($$%ô•ï±ëÃËÅÏ($$$$üûR£ö"›'@ËÅ’Õï…%πôº¸πΩ¡ïπ%êÅÒÄùù’ïÕ–ú∞($$$$üûR£ö"›gñB7ûû¡à\Ÿ\í[ôõœÀõò[YH	˘Æ.9k®âÀÇBBBI˘¢Øyihπ.+y¶-ªÔ#Nà]Kõõ› 
+KÇBBBI˘.+yieπ¶j˙#‰yÏÓ…Œà^ÿ]ÿ\ôõò[YH_KÇBBBI˘ßiyn.:+¨9oePà]ÿ\ôõò[YHOOH	Ë∞¢Êûè‰∏ãÂêçÁó∞',
+			}
+		);
+            } catch (e) {
+                console.error('Êåâ‰Ω•‰ΩïÁõ¥ÊàÜÊûûˇûÆ`5', e);
+            }
+        }
+
+        // Áü•ÁúöÁöÑËÆòÂΩï
+        async function showHistory() {
+            const modal = document.getElementById('modal');
+            const list = document.getElementById('historyList');
+            list.innerHTML = 'Á¨¨‰∏ãÂà©Ôºà';
+            modal.classList.add("show");
+
+            try {
+                const app = await App.init({ appId: 'cli_a938f2ab80781bc2' });
+                const records = await app.openBiz.fetchBitableRecords({
+			appToken: APP_TOKEN,
+			tableId: TABLE_ID_RECORDS,
+			pageSize: 50
+		});
+
+                if (records.data.items.length === 0) {
+			list.innerHTML = 'Âπ∂ÂûêÊï∞ÂºêÂ∫ÜÂè£Â∫ó
+';
+			return;
+                }
+
+                list.innerHTML = records.data.items
+			.filter((a, b) => b.fields['z-'] - a.fields["z]'])
+		..map(item => {
+				const time = new Date(item.fields["z"]).toLocaleString();
+				const prize = item.fields["z"];
+				const won = item.fields['z"] ? '„ÄÉÊ†áÁ¨¶ ' : '„ÉÜÂàÖ';
+				return `<div class="history-itel"> {won} {prize} - ${time}</div>`;
+		}).join('');
+            } catch (e) {
+                list.innerHTML = 'Êù•Â∏∏ËÆ∞ÂºêÂ§±Ë¥•: ' + e.message;
+            }
+        }
+
+        // ÊèêÊàñÂÜÖÂûä
+        document.getElementById('spinBtn').addEventListener('click', draw);
+        document.getElementById('centerBtn').addEventListener('click', draw);
+        document.getElementById('historyBtn').addEventListener('click', showHistory);
+        document.getElementById('closeBtn').addEventListener('click', () => {
+            document.getElementById('modal').classList.remove('show');
+        });
+        document.getElementById('modal').addEventListener('click', (e) => {
+            if (e.target.id === 'modal') {
+                document.getElementById('modal').classList.remove('show');
+            }
+        });
+
+        // ÂàùÂßãÂåñ
+        initFeishu();
+  </script>
+</body>
+</html>
